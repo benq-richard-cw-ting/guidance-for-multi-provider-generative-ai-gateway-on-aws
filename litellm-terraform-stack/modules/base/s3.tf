@@ -41,12 +41,6 @@ resource "aws_s3_bucket_policy" "config_bucket" {
   })
 }
 
-resource "aws_s3_bucket_public_access_block" "config_bucket" {
-  bucket = aws_s3_bucket.config_bucket.id
-  block_public_acls   = true
-  block_public_policy = true
-}
-
 # Single file upload of `config.yaml`
 # In your CDK, you used s3deploy with `include: ['config.yaml']` and `exclude: ['*']` then re-included `config.yaml`.
 resource "aws_s3_object" "config_file" {
