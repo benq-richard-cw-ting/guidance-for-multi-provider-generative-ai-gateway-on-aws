@@ -14,7 +14,7 @@ data "aws_region" "current" {}
 locals {
   SolutionNameKeySatisfyingRestrictions = "Guidance-for-Running-Generative-AI-Gateway-Proxy-on-AWS"
   common_labels = {
-    project     = "llmgateway"
+    Project     = "llmgateway"
     AWSSolution = "ToDo"
     GithubRepo  = "https://github.com/aws-solutions-library-samples/"
     SolutionID  = "SO9022"
