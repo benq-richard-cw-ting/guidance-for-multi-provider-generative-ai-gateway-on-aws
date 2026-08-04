@@ -14,7 +14,7 @@ resource "aws_ecs_task_definition" "litellm" {
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = var.vcpus * 1024
-  memory                   = var.vcpus * 1024 * 2
+  memory                   = var.vcpus * 1024 * 4
   execution_role_arn       = aws_iam_role.execution_role.arn
   task_role_arn            = aws_iam_role.task_role.arn
 
@@ -41,6 +41,8 @@ resource "aws_ecs_task_definition" "litellm" {
       { "name": "LITELLM_LOG", "value": "DEBUG" },
       { "name": "LITELLM_CONFIG_BUCKET_NAME", "value": "${var.config_bucket_name}" },
       { "name": "LITELLM_CONFIG_BUCKET_OBJECT_KEY", "value": "config.yaml" },
+      { "name": "LITELLM_MIGRATION_TIMEOUT", "value": "300" },
+      { "name": "PRISMA_CLIENT_ENGINE_TYPE", "value": "binary" },
       { "name": "UI_USERNAME", "value": "admin" },
       { "name": "REDIS_HOST", "value": "${var.redis_host}" },
       { "name": "REDIS_PORT", "value": "${var.redis_port}" },
