@@ -1,3 +1,5 @@
+data "aws_caller_identity" "current" {}
+
 data "aws_iam_policy_document" "ecs_task_assume_role" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -104,6 +106,15 @@ data "aws_iam_policy_document" "task_role_policy_doc" {
     sid       = "SageMakerInvoke"
     actions   = ["sagemaker:InvokeEndpoint"]
     resources = ["*"]
+  }
+
+  # LiteLLM `search_tools` (search_provider: agentcore) calls an AgentCore Gateway
+  # (web-search connector) with SigV4, which requires InvokeGateway.
+  # Scoped to AgentCore gateways in this account and region.
+  statement {
+    sid       = "AgentCoreInvokeGateway"
+    actions   = ["bedrock-agentcore:InvokeGateway"]
+    resources = ["arn:aws:bedrock-agentcore:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:gateway/*"]
   }
 }
 
