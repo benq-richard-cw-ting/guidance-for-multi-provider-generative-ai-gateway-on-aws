@@ -78,7 +78,7 @@ resource "aws_db_instance" "database" {
   identifier                = "${var.name}-litellm-db"
   allow_major_version_upgrade = true
   engine                    = "postgres"
-  engine_version           = "17" # (Should be compatible back to at least "15.x" if needed)
+  engine_version           = "17.12" # RDS resolves a bare "17" to its default minor, which rejects newer instances
   instance_class            = var.rds_instance_class
   storage_type              = "gp3"
   allocated_storage         = var.rds_allocated_storage
@@ -89,7 +89,8 @@ resource "aws_db_instance" "database" {
   username                  = jsondecode(aws_secretsmanager_secret_version.db_secret_main_version.secret_string)["username"]
   password                  = jsondecode(aws_secretsmanager_secret_version.db_secret_main_version.secret_string)["password"]
   skip_final_snapshot       = true
-  deletion_protection       = false
+  deletion_protection       = true
+  backup_retention_period   = 7
   multi_az = true
   performance_insights_enabled = true
   enabled_cloudwatch_logs_exports = ["postgresql"]
