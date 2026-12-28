@@ -9,7 +9,7 @@ resource "aws_lb" "this" {
   # You need to supply a security group for the ALB itself:
   security_groups    = [aws_security_group.alb_sg.id]
   internal           = var.public_load_balancer ? false : true
-  idle_timeout       = 60
+  idle_timeout       = 300
   drop_invalid_header_fields = true
   access_logs {
     bucket  = aws_s3_bucket.access_log_bucket.bucket
@@ -18,16 +18,24 @@ resource "aws_lb" "this" {
    }
 }
 
-# HTTP Listener for CloudFront origin connection
+# HTTP Listener: CloudFront origin connection, or redirect to HTTPS without CloudFront
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"
-  
-  # Use tg_4000 as the default
+
   default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.tg_4000.arn
+    type             = var.use_cloudfront ? "forward" : "redirect"
+    target_group_arn = var.use_cloudfront ? aws_lb_target_group.tg_4000.arn : null
+
+    dynamic "redirect" {
+      for_each = var.use_cloudfront ? [] : [1]
+      content {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
+      }
+    }
   }
 }
 
@@ -37,6 +45,8 @@ resource "aws_lb_listener" "https" {
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+
+  routing_http_response_server_enabled = false
   
   # Use ACM certificate if provided, otherwise use self-signed certificate
   certificate_arn   = var.certificate_arn != "" ? var.certificate_arn : aws_acm_certificate.self_signed[0].arn
@@ -91,13 +101,15 @@ resource "aws_lb_target_group" "tg_4000" {
   vpc_id      = var.vpc_id
   target_type = "ip"
 
+  load_balancing_algorithm_type = "least_outstanding_requests"
+
   health_check {
     path                = "/health/liveliness"
     port                = "4000"
     protocol            = "HTTP"
     healthy_threshold   = 2
     unhealthy_threshold = 3
-    timeout             = 10
+    timeout             = 25
     interval            = 30
   }
 }
@@ -110,13 +122,15 @@ resource "aws_lb_target_group" "tg_3000" {
   vpc_id      = var.vpc_id
   target_type = "ip"
 
+  load_balancing_algorithm_type = "least_outstanding_requests"
+
   health_check {
     path                = "/bedrock/health/liveliness"
     port                = "3000"
     protocol            = "HTTP"
     healthy_threshold   = 2
     unhealthy_threshold = 3
-    timeout             = 10
+    timeout             = 25
     interval            = 30
   }
 }
@@ -820,6 +834,7 @@ resource "aws_appautoscaling_policy" "memory_policy" {
 
   target_tracking_scaling_policy_configuration {
     target_value       = var.memory_target_utilization_percent
+    disable_scale_in   = true
     predefined_metric_specification {
       predefined_metric_type = "ECSServiceAverageMemoryUtilization"
     }

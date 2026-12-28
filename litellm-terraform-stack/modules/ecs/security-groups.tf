@@ -106,7 +106,7 @@ resource "aws_security_group_rule" "alb_ingress_http_cloudfront" {
 
 # When CloudFront is NOT enabled: use CIDR-based rules (original behavior)
 resource "aws_security_group_rule" "alb_ingress_https_direct" {
-  count             = var.use_cloudfront ? 0 : 1
+  count             = var.use_cloudfront || length(var.alb_allowed_prefix_list_ids) > 0 ? 0 : 1
   type              = "ingress"
   from_port         = 443
   to_port           = 443
@@ -117,7 +117,7 @@ resource "aws_security_group_rule" "alb_ingress_https_direct" {
 }
 
 resource "aws_security_group_rule" "alb_ingress_http_direct" {
-  count             = var.use_cloudfront ? 0 : 1
+  count             = var.use_cloudfront || length(var.alb_allowed_prefix_list_ids) > 0 ? 0 : 1
   type              = "ingress"
   from_port         = 80
   to_port           = 80
@@ -125,4 +125,27 @@ resource "aws_security_group_rule" "alb_ingress_http_direct" {
   security_group_id = aws_security_group.alb_sg.id
   cidr_blocks       = var.public_load_balancer ? ["0.0.0.0/0"] : var.private_subnets_cidr_blocks
   description       = "HTTP traffic for direct ALB access"
+}
+
+# When CloudFront is NOT enabled and prefix lists are given: allow only those
+resource "aws_security_group_rule" "alb_ingress_https_prefix_list" {
+  for_each          = var.use_cloudfront ? toset([]) : toset(var.alb_allowed_prefix_list_ids)
+  type              = "ingress"
+  from_port         = 443
+  to_port           = 443
+  protocol          = "tcp"
+  security_group_id = aws_security_group.alb_sg.id
+  prefix_list_ids   = [each.value]
+  description       = "BQT only"
+}
+
+resource "aws_security_group_rule" "alb_ingress_http_prefix_list" {
+  for_each          = var.use_cloudfront ? toset([]) : toset(var.alb_allowed_prefix_list_ids)
+  type              = "ingress"
+  from_port         = 80
+  to_port           = 80
+  protocol          = "tcp"
+  security_group_id = aws_security_group.alb_sg.id
+  prefix_list_ids   = [each.value]
+  description       = "BQT only"
 }

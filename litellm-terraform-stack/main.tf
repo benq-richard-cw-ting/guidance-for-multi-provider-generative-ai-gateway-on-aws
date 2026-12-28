@@ -89,6 +89,9 @@ module "ecs_cluster" {
   min_capacity = var.min_capacity
   max_capacity = var.max_capacity
   public_load_balancer = var.public_load_balancer
+  alb_allowed_prefix_list_ids = var.alb_allowed_prefix_list_ids
+  enable_alb_waf = var.enable_alb_waf
+  ecs_task_extra_policy_arns = var.ecs_task_extra_policy_arns
   master_and_salt_key_secret_arn = module.base.LitellmMasterAndSaltKeySecretArn
   main_db_secret_arn = module.base.DatabaseUrlSecretArn
   vcpus = var.vcpus

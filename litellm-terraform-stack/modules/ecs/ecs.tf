@@ -38,7 +38,8 @@ resource "aws_ecs_task_definition" "litellm" {
       }
     },
     "environment": [
-      { "name": "LITELLM_LOG", "value": "DEBUG" },
+      { "name": "LITELLM_LOG", "value": "INFO" },
+      { "name": "NUM_WORKERS", "value": "2" },
       { "name": "LITELLM_CONFIG_BUCKET_NAME", "value": "${var.config_bucket_name}" },
       { "name": "LITELLM_CONFIG_BUCKET_OBJECT_KEY", "value": "config.yaml" },
       { "name": "UI_USERNAME", "value": "admin" },
@@ -226,6 +227,8 @@ resource "aws_ecs_service" "litellm_service" {
   desired_count   = var.desired_capacity
   launch_type     = "FARGATE"
   health_check_grace_period_seconds = 300
+  enable_execute_command            = true
+  availability_zone_rebalancing     = "DISABLED"
 
   network_configuration {
     subnets          = var.private_subnets

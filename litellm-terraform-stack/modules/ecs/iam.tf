@@ -108,6 +108,18 @@ data "aws_iam_policy_document" "task_role_policy_doc" {
     resources = ["*"]
   }
 
+  # Required by ECS Exec (enable_execute_command on the service)
+  statement {
+    sid = "EcsExecChannels"
+    actions = [
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel"
+    ]
+    resources = ["*"]
+  }
+
   # LiteLLM `search_tools` (search_provider: agentcore) calls an AgentCore Gateway
   # (web-search connector) with SigV4, which requires InvokeGateway.
   # Scoped to AgentCore gateways in this account and region.
@@ -126,4 +138,10 @@ resource "aws_iam_policy" "task_role_policy" {
 resource "aws_iam_role_policy_attachment" "task_role_attach" {
   role       = aws_iam_role.task_role.name
   policy_arn = aws_iam_policy.task_role_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "task_role_extra" {
+  for_each   = toset(var.ecs_task_extra_policy_arns)
+  role       = aws_iam_role.task_role.name
+  policy_arn = each.value
 }

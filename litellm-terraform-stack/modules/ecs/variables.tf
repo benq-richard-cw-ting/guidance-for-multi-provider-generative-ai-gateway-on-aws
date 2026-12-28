@@ -351,3 +351,21 @@ variable "langfuse_host" {
   type    = string
   description = "the hostname of your langfuse deployment."
 }
+
+variable "alb_allowed_prefix_list_ids" {
+  description = "Prefix lists allowed to reach the ALB on 80/443 when CloudFront is disabled. Empty keeps the default CIDR rules (0.0.0.0/0 for a public ALB)."
+  type        = list(string)
+  default     = []
+}
+
+variable "enable_alb_waf" {
+  description = "Whether to associate the WAF Web ACL with the ALB"
+  type        = bool
+  default     = false
+}
+
+variable "ecs_task_extra_policy_arns" {
+  description = "Additional managed policies to attach to the ECS task role"
+  type        = list(string)
+  default     = []
+}
